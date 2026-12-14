@@ -1,4 +1,3 @@
-
 import os
 import base64
 import asyncio
@@ -66,6 +65,7 @@ app.add_middleware(
         "http://127.0.0.1:5173",
         "http://localhost:5173",
         "https://ai-business-agent-rosy.vercel.app",
+        "https://ai-business-agent-iqhop7fe7-mehulpandey95s-projects.vercel.app",
     ],
     allow_credentials=False,
     allow_methods=["*"],
