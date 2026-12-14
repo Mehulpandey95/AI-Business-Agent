@@ -12,6 +12,7 @@ from fastapi import (
     WebSocketDisconnect,
     HTTPException
 )
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from google import genai
@@ -27,7 +28,7 @@ GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 GEMINI_TEXT_MODEL = os.getenv(
     "GEMINI_TEXT_MODEL",
-    "gemini-2.5-flash"
+    "gemini-3.5-flash-lite"
 )
 
 GEMINI_LIVE_MODEL = "gemini-4-live"
@@ -52,6 +53,23 @@ gemini_client = genai.Client(
 
 app = FastAPI(
     title="AI Business Management Platform"
+)
+
+
+# --------------------------------
+# CORS CONFIGURATION
+# --------------------------------
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "https://ai-business-agent.vercel.app",
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -159,9 +177,7 @@ async def home():
 @app.get("/health")
 async def health():
 
-    return {
-        "status": "healthy"
-    }
+    return {"status": "healthy"}
 
 
 # --------------------------------
@@ -300,8 +316,6 @@ async def voice_assistant(websocket: WebSocket):
                 "message": "Gemini Live connected"
             })
 
-            # Browser to Gemini
-
             async def receive_from_browser():
 
                 while True:
@@ -326,8 +340,6 @@ async def voice_assistant(websocket: WebSocket):
                                 "mime_type": "audio/pcm;rate=16000"
                             }
                         )
-
-            # Gemini to Browser
 
             async def send_to_browser():
 
