@@ -45,7 +45,7 @@ async function fileToAttachmentPayload(file: File): Promise<AttachmentPayload> {
 
   if (isTextLike) {
     const textContent = await file.text();
-    return { name, mimeType: mimeType || 'text/plain', size, textContent };
+    return { name, mimeType, size, textContent };
   }
 
   const buffer = await file.arrayBuffer();
@@ -63,7 +63,10 @@ async function fileToAttachmentPayload(file: File): Promise<AttachmentPayload> {
 
 export default function App() {
   const [conversations, setConversations] = useState<Conversation[]>(() =>
-    safeReadStorage<Conversation[]>(STORAGE_CONVERSATIONS_KEY, INITIAL_CONVERSATIONS)
+    safeReadStorage<Conversation[]>(
+      STORAGE_CONVERSATIONS_KEY,
+      INITIAL_CONVERSATIONS
+    )
   );
 
   const [config, setConfig] = useState<AssistantConfig>(() =>
@@ -246,8 +249,6 @@ export default function App() {
             );
           }
 
-          // Supports both the existing FastAPI {"text":"..."} format
-          // and the Stitch frontend {"type":"chunk","text":"..."} format.
           if (
             (parsed.type === 'chunk' || !parsed.type) &&
             typeof parsed.text === 'string'
@@ -284,7 +285,6 @@ export default function App() {
                 processPayload(payloadStr);
               } catch (parseErr) {
                 if (parseErr instanceof SyntaxError) {
-                  // Ignore malformed or non-JSON SSE messages.
                   console.warn('Ignoring invalid SSE payload:', payloadStr);
                 } else {
                   throw parseErr;
@@ -294,7 +294,6 @@ export default function App() {
           }
         }
 
-        // Process any final buffered event.
         if (buffer.trim()) {
           for (const line of buffer.split(/\r?\n/)) {
             const trimmed = line.trim();
@@ -374,12 +373,16 @@ export default function App() {
     (textToSend: string, files: File[] = []) => {
       const trimmed = textToSend.trim();
 
-      if (!trimmed || isStreaming) return;
+      // Allow file-only messages.
+      if ((!trimmed && files.length === 0) || isStreaming) return;
+
+      const finalMessage =
+        trimmed || 'Please read and analyze the attached file.';
 
       const userMsg: ChatMessage = {
         id: `msg-${Date.now()}-u`,
         role: 'user',
-        content: trimmed,
+        content: finalMessage,
         attachments: files.length > 0 ? files.map((f) => f.name) : undefined,
       };
 
@@ -388,7 +391,10 @@ export default function App() {
 
         const newConv: Conversation = {
           id: newId,
-          title: trimmed.length > 42 ? `${trimmed.slice(0, 42)}...` : trimmed,
+          title:
+            finalMessage.length > 42
+              ? `${finalMessage.slice(0, 42)}...`
+              : finalMessage,
           group: 'Today',
           saved: false,
           contextModules: ['Sales & revenue', 'Expenses', 'Business reports'],
@@ -400,7 +406,7 @@ export default function App() {
 
         if (activeMode === 'voice') setActiveMode('text');
 
-        streamAssistantReply(newId, trimmed, [], files);
+        streamAssistantReply(newId, finalMessage, [], files);
       } else {
         const existing = conversations.find(
           (c) => c.id === activeConversationId
@@ -421,7 +427,7 @@ export default function App() {
 
         streamAssistantReply(
           activeConversationId,
-          trimmed,
+          finalMessage,
           historyBeforeUser,
           files
         );
@@ -437,9 +443,14 @@ export default function App() {
   );
 
   const handleSendText = () => {
-    if (!composerText.trim() || isStreaming) return;
+    // Send if there is text OR at least one attachment.
+    if ((!composerText.trim() && attachedFiles.length === 0) || isStreaming) {
+      return;
+    }
 
-    const text = composerText;
+    const text =
+      composerText.trim() || 'Please read and analyze the attached file.';
+
     const files = [...attachedFiles];
 
     setComposerText('');
@@ -500,7 +511,6 @@ export default function App() {
       )
     );
   };
-
 
   const handleCollapseLeft = () => {
     if (window.innerWidth < 1024) {
@@ -592,15 +602,17 @@ export default function App() {
 
             <div className="min-w-0 flex items-center gap-gutter-sm">
               <h1 className="font-title text-title-md text-light-on-surface truncate">
-                {activeConversation ? activeConversation.title : 'New business briefing'}
+                {activeConversation
+                  ? activeConversation.title
+                  : 'New business briefing'}
               </h1>
+
               <span className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-info" />
                 <span>Enterprise Assistant</span>
               </span>
             </div>
           </div>
-
         </header>
 
         <div
@@ -608,9 +620,14 @@ export default function App() {
           className="flex-1 overflow-y-auto subtle-scroll px-gutter-lg sm:px-gutter-xl py-gutter-xl"
         >
           {activeMode === 'voice' ? (
-            <VoiceWorkspace config={config} isActiveView={activeMode === 'voice'} />
+            <VoiceWorkspace
+              config={config}
+              isActiveView={activeMode === 'voice'}
+            />
           ) : !activeConversation ? (
-            <WelcomeScreen onSelectPrompt={(prompt) => sendMessage(prompt, [])} />
+            <WelcomeScreen
+              onSelectPrompt={(prompt) => sendMessage(prompt, [])}
+            />
           ) : (
             <ChatMessages
               messages={activeConversation.messages}
@@ -687,7 +704,9 @@ export default function App() {
                         <span className="material-symbols-outlined text-[14px] text-light-primary" aria-hidden="true">
                           description
                         </span>
+
                         <span>{file.name}</span>
+
                         <button
                           type="button"
                           aria-label={`Remove ${file.name}`}
@@ -774,7 +793,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleSendText}
-                      disabled={!composerText.trim()}
+                      disabled={
+                        !composerText.trim() && attachedFiles.length === 0
+                      }
                       aria-label="Send message"
                       className="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-45 disabled:pointer-events-none shrink-0 transition-colors duration-state-change shadow-sm"
                     >
@@ -786,14 +807,13 @@ export default function App() {
                 </div>
               </div>
             )}
-
+            
             <p className="font-body text-body-sm text-light-on-surface-variant text-center">
               Verified business figures appear only when authorized by your backend. Never share passwords in chat.
             </p>
           </div>
         </footer>
       </main>
-
 
       <SettingsModal
         isOpen={isSettingsOpen}
