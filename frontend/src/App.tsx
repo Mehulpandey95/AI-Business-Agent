@@ -1,5 +1,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import LoginPage from './LoginPage.tsx';
 import { ChatMessages } from './components/ChatMessages.tsx';
 import { LeftSidebar } from './components/LeftSidebar.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
@@ -62,6 +63,9 @@ async function fileToAttachmentPayload(file: File): Promise<AttachmentPayload> {
 }
 
 export default function App() {
+  // Temporary UI login state. Real backend authentication is not connected yet.
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
   const [conversations, setConversations] = useState<Conversation[]>(() =>
     safeReadStorage<Conversation[]>(
       STORAGE_CONVERSATIONS_KEY,
@@ -373,7 +377,6 @@ export default function App() {
     (textToSend: string, files: File[] = []) => {
       const trimmed = textToSend.trim();
 
-      // Allow file-only messages.
       if ((!trimmed && files.length === 0) || isStreaming) return;
 
       const finalMessage =
@@ -443,7 +446,6 @@ export default function App() {
   );
 
   const handleSendText = () => {
-    // Send if there is text OR at least one attachment.
     if ((!composerText.trim() && attachedFiles.length === 0) || isStreaming) {
       return;
     }
@@ -521,6 +523,11 @@ export default function App() {
   };
 
   const showBackdrop = isLeftMobileOpen;
+
+  // Show login page before rendering the dashboard.
+  if (!isLoggedIn) {
+    return <LoginPage onLogin={() => setIsLoggedIn(true)} />;
+  }
 
   return (
     <div className="min-h-screen flex bg-light-surface-container-lowest text-light-on-surface relative overflow-x-hidden">
@@ -807,7 +814,7 @@ export default function App() {
                 </div>
               </div>
             )}
-            
+
             <p className="font-body text-body-sm text-light-on-surface-variant text-center">
               Verified business figures appear only when authorized by your backend. Never share passwords in chat.
             </p>
