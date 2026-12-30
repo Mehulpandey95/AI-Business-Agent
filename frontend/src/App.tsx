@@ -2,7 +2,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatMessages } from './components/ChatMessages.tsx';
 import { LeftSidebar } from './components/LeftSidebar.tsx';
-import { RightContextPanel } from './components/RightContextPanel.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
 import { VoiceWorkspace } from './components/VoiceWorkspace.tsx';
 import { WelcomeScreen } from './components/WelcomeScreen.tsx';
@@ -78,8 +77,6 @@ export default function App() {
 
   const [isLeftDesktopCollapsed, setIsLeftDesktopCollapsed] = useState(false);
   const [isLeftMobileOpen, setIsLeftMobileOpen] = useState(false);
-  const [isRightDesktopOpen, setIsRightDesktopOpen] = useState(true);
-  const [isRightMobileOpen, setIsRightMobileOpen] = useState(false);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [composerText, setComposerText] = useState('');
@@ -115,7 +112,6 @@ export default function App() {
 
   const closeMobileDrawers = useCallback(() => {
     setIsLeftMobileOpen(false);
-    setIsRightMobileOpen(false);
   }, []);
 
   const streamAssistantReply = useCallback(
@@ -505,21 +501,6 @@ export default function App() {
     );
   };
 
-  const handleToggleRightPanel = () => {
-    if (window.innerWidth < 1280) {
-      setIsRightMobileOpen((prev) => !prev);
-    } else {
-      setIsRightDesktopOpen((prev) => !prev);
-    }
-  };
-
-  const handleCloseRightPanel = () => {
-    if (window.innerWidth < 1280) {
-      setIsRightMobileOpen(false);
-    } else {
-      setIsRightDesktopOpen(false);
-    }
-  };
 
   const handleCollapseLeft = () => {
     if (window.innerWidth < 1024) {
@@ -529,7 +510,7 @@ export default function App() {
     }
   };
 
-  const showBackdrop = isLeftMobileOpen || isRightMobileOpen;
+  const showBackdrop = isLeftMobileOpen;
 
   return (
     <div className="min-h-screen flex bg-light-surface-container-lowest text-light-on-surface relative overflow-x-hidden">
@@ -620,22 +601,6 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-gutter-sm shrink-0">
-            <button
-              type="button"
-              onClick={handleToggleRightPanel}
-              aria-label="Toggle Business Context panel"
-              aria-expanded={isRightDesktopOpen || isRightMobileOpen}
-              className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change"
-            >
-              <span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">
-                business_center
-              </span>
-              <span className="font-label text-label-md hidden sm:inline whitespace-nowrap">
-                Business context
-              </span>
-            </button>
-          </div>
         </header>
 
         <div
@@ -829,20 +794,6 @@ export default function App() {
         </footer>
       </main>
 
-      <RightContextPanel
-        activeContextModules={activeConversation?.contextModules || []}
-        hasActiveConversation={Boolean(activeConversation)}
-        config={config}
-        isDesktopOpen={isRightDesktopOpen}
-        isMobileOpen={isRightMobileOpen}
-        onClose={handleCloseRightPanel}
-        onToggleAuthorizedLedger={() =>
-          setConfig((prev) => ({
-            ...prev,
-            authorizedLedger: !prev.authorizedLedger,
-          }))
-        }
-      />
 
       <SettingsModal
         isOpen={isSettingsOpen}

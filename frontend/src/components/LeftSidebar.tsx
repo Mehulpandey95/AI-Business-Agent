@@ -77,7 +77,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             </div>
             <div className="min-w-0">
               <span className="font-title text-title-sm text-light-on-surface block truncate">
-                Meridian AI
+                AI
               </span>
               <span className="font-label text-label-sm text-light-on-surface-variant block truncate">
                 Business Assistant
@@ -304,20 +304,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           <span className="font-label text-label-md">AI Assistant settings</span>
         </button>
 
-        <div className="flex items-center gap-gutter-md p-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant">
-          <div className="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0 font-title text-title-sm">
-            ER
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-title text-title-sm text-light-on-surface truncate">
-              Northstar Retail Group
-            </p>
-            <p className="font-body text-body-sm text-light-on-surface-variant truncate">
-              Elena Rostova · Owner
-            </p>
-          </div>
-          <span className="w-2 h-2 rounded-full bg-success shrink-0" title="Authenticated session" />
-        </div>
       </div>
     </aside>
   );
