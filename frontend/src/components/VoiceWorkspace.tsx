@@ -299,7 +299,9 @@ export const VoiceWorkspace: React.FC<VoiceWorkspaceProps> = ({
       if (samples.length === 0) return;
 
       const buffer = outCtx.createBuffer(1, samples.length, 24000);
-      buffer.copyToChannel(samples, 0);
+
+      // TypeScript compatibility fix
+      buffer.copyToChannel(new Float32Array(samples), 0);
 
       const source = outCtx.createBufferSource();
       source.buffer = buffer;
@@ -441,7 +443,6 @@ export const VoiceWorkspace: React.FC<VoiceWorkspaceProps> = ({
         processor.connect(inputCtx.destination);
       };
 
-      // FIXED: Accepts both backend "data" and frontend "audio/text" fields.
       ws.onmessage = (evt) => {
         try {
           const msg = JSON.parse(evt.data) as {
@@ -456,9 +457,7 @@ export const VoiceWorkspace: React.FC<VoiceWorkspaceProps> = ({
           if (msg.type === 'connected') {
             setStatusState('listening');
             setStatusLabel('Connected — Listening...');
-          }
-
-          else if (msg.type === 'audio') {
+          } else if (msg.type === 'audio') {
             const audioData = msg.audio || msg.data;
 
             if (audioData) {
@@ -467,37 +466,27 @@ export const VoiceWorkspace: React.FC<VoiceWorkspaceProps> = ({
               setStatusLabel('AI speaking...');
               playPcmChunk(audioData);
             }
-          }
-
-          else if (msg.type === 'text') {
+          } else if (msg.type === 'text') {
             const textData = msg.text || msg.data;
 
             if (textData) {
               appendOrUpdateTranscript('Assistant', textData);
             }
-          }
-
-          else if (
+          } else if (
             msg.type === 'inputTranscript' &&
             msg.text
           ) {
             appendOrUpdateTranscript('You', msg.text);
-          }
-
-          else if (
+          } else if (
             msg.type === 'outputTranscript' &&
             msg.text
           ) {
             appendOrUpdateTranscript('Assistant', msg.text);
-          }
-
-          else if (msg.type === 'interrupted') {
+          } else if (msg.type === 'interrupted') {
             stopOutputPlayback();
             setStatusState('listening');
             setStatusLabel('Interrupted — Listening...');
-          }
-
-          else if (msg.type === 'complete') {
+          } else if (msg.type === 'complete') {
             if (activeSourcesRef.current.size === 0) {
               isSpeakingRef.current = false;
 
@@ -511,9 +500,7 @@ export const VoiceWorkspace: React.FC<VoiceWorkspaceProps> = ({
                   : 'Listening...'
               );
             }
-          }
-
-          else if (msg.type === 'error') {
+          } else if (msg.type === 'error') {
             setStatusState('error');
             setStatusLabel('Voice stream error');
 
@@ -522,9 +509,7 @@ export const VoiceWorkspace: React.FC<VoiceWorkspaceProps> = ({
                 msg.detail ||
                 'Unable to connect to Gemini Live voice stream.'
             );
-          }
-
-          else if (msg.type === 'disconnected') {
+          } else if (msg.type === 'disconnected') {
             if (voiceActiveRef.current) {
               endVoiceSession();
             }
